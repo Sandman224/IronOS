@@ -176,8 +176,8 @@ void setStatusLED(const enum StatusLED state) {
   case LED_COOLING_STILL_HOT:
     if (isTipDisconnected()) {
       b = 0xFF; // blue: no tip (reads as max temperature)
-    } else if (xTaskGetTickCount() % 1000 >= 300) {
-      r = 0xFF; // yellow, flashing in time with the cooldown blink on screen
+    } else {
+      r = 0xFF; // yellow
       g = 0xC0;
     }
     break;

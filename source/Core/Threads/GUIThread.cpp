@@ -63,6 +63,8 @@ OperatingMode guiHandleDraw(void) {
 #if defined(WS2812B_ENABLE)
         if (currentOperatingMode == OperatingMode::Sleeping) {
           led = LED_SLEEPING;
+        } else if (currentOperatingMode == OperatingMode::TemperatureAdjust && context.previousMode == OperatingMode::Soldering) {
+          led = LED_HOT; // still soldering while the setpoint is being changed
         }
 #endif
         setStatusLED(led);
