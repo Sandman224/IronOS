@@ -134,7 +134,6 @@ uint8_t getButtonB() {
 void BSPInit(void) {
 #if defined(WS2812B_ENABLE)
   ws2812b.init();
-  setStatusLED(LED_STANDBY); // replace the driver's full-brightness green with the dimmed one
 #endif
 }
 

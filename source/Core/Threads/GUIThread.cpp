@@ -65,6 +65,8 @@ OperatingMode guiHandleDraw(void) {
           led = LED_SLEEPING;
         } else if (currentOperatingMode == OperatingMode::TemperatureAdjust && context.previousMode == OperatingMode::Soldering) {
           led = LED_HOT; // still soldering while the setpoint is being changed
+        } else if (currentOperatingMode == OperatingMode::InitialisationDone || currentOperatingMode == OperatingMode::StartupWarnings || currentOperatingMode == OperatingMode::StartupLogo) {
+          led = LED_OFF; // the tip temperature is not valid yet during start-up
         }
 #endif
         setStatusLED(led);
