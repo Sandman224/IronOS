@@ -46,28 +46,36 @@ OperatingMode guiHandleDraw(void) {
   // Read button state
   ButtonState buttons = getButtonState();
   // Enforce screen on if buttons pressed, movement, hot tip etc
-  static bool displayOff = false;
+#if defined(WS2812B_ENABLE)
+  // Once off, stay off until the tip is clearly warmer, so a cooling tip passing 50 C does not flicker the screen and LED
+  static bool    displayOff     = false;
+  const uint32_t displayOffTemp = displayOff ? 55U : 50U;
+#else
+  const uint32_t displayOffTemp = 50U;
+#endif
   if (buttons != BUTTON_NONE) {
     OLED::setDisplayState(OLED::DisplayState::ON);
-    displayOff = false;
   } else {
     // Buttons are none; check if we can sleep display
     uint32_t tipTemp = TipThermoModel::getTipInC();
-    // Once off, stay off until the tip is clearly warmer, so a cooling tip passing 50 C does not flicker the screen and LED
-    if ((tipTemp < (displayOff ? 55U : 50U)) && getSettingValue(SettingsOptions::Sensitivity) &&
+    if ((tipTemp < displayOffTemp) && getSettingValue(SettingsOptions::Sensitivity) &&
         (((xTaskGetTickCount() - lastMovementTime) > MOVEMENT_INACTIVITY_TIME) && ((xTaskGetTickCount() - lastButtonTime) > BUTTON_INACTIVITY_TIME))) {
       OLED::setDisplayState(OLED::DisplayState::OFF);
       setStatusLED(LED_OFF);
+#if defined(WS2812B_ENABLE)
       displayOff = true;
+#endif
     } else {
       OLED::setDisplayState(OLED::DisplayState::ON);
+#if defined(WS2812B_ENABLE)
       displayOff = false;
+#endif
       if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
         // Not in soldering mode, so set this based on temp
+#if defined(WS2812B_ENABLE)
         static bool stillHot = false;
         stillHot             = tipTemp > (stillHot ? 52U : 55U); // margin so a cooling tip does not flicker between the two
         StatusLED led        = stillHot ? LED_COOLING_STILL_HOT : LED_STANDBY;
-#if defined(WS2812B_ENABLE)
         if (currentOperatingMode == OperatingMode::Sleeping) {
           led = LED_SLEEPING;
         } else if (currentOperatingMode == OperatingMode::TemperatureAdjust && context.previousMode == OperatingMode::Soldering) {
@@ -75,8 +83,10 @@ OperatingMode guiHandleDraw(void) {
         } else if (currentOperatingMode == OperatingMode::InitialisationDone || currentOperatingMode == OperatingMode::StartupWarnings || currentOperatingMode == OperatingMode::StartupLogo) {
           led = LED_OFF; // the tip temperature is not valid yet during start-up
         }
-#endif
         setStatusLED(led);
+#else
+        setStatusLED((tipTemp > 55) ? LED_COOLING_STILL_HOT : LED_STANDBY);
+#endif
       }
     }
   }
