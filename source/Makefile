@@ -401,6 +401,8 @@ ifdef swd_enable
 GLOBAL_DEFINES+=-DSWD_ENABLE
 endif
 
+# TEST ONLY: WS2812B RGB mod on by default for Pinecil V2 builds
+ws2812b_enable ?= 1
 ifeq ($(model),$(filter $(model),$(ALL_PINECIL_V2_MODELS)))
 ifdef ws2812b_enable
 	GLOBAL_DEFINES += -DWS2812B_ENABLE
