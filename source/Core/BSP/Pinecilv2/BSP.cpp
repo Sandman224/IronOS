@@ -157,30 +157,36 @@ bool isTipDisconnected() {
 
 void setStatusLED(const enum StatusLED state) {
 #if defined(WS2812B_ENABLE)
-  static enum StatusLED lastState = LED_UNKNOWN;
-
-  if (lastState != state || state == LED_HEATING) {
-    switch (state) {
-    default:
-    case LED_UNKNOWN:
-    case LED_OFF:
-      ws2812b.led_set_color(0, 0, 0, 0);
-      break;
-    case LED_STANDBY:
-      ws2812b.led_set_color(0, 0, 0xFF, 0); // green
-      break;
-    case LED_HEATING: {
-      ws2812b.led_set_color(0, ((xTaskGetTickCount() / 4) % 192) + 64, 0, 0); // Red fade
-    } break;
-    case LED_HOT:
-      ws2812b.led_set_color(0, 0xFF, 0, 0); // red
-      break;
-    case LED_COOLING_STILL_HOT:
-      ws2812b.led_set_color(0, 0xFF, 0x20, 0x00); // Orange
-      break;
+  uint8_t r = 0, g = 0, b = 0;
+  switch (state) {
+  default:
+  case LED_UNKNOWN:
+  case LED_OFF:
+    break;
+  case LED_STANDBY:
+    g = 0xFF; // green
+    break;
+  case LED_HEATING:
+    r = ((xTaskGetTickCount() / 4) % 192) + 64; // red fade
+    break;
+  case LED_HOT:
+    r = 0xFF; // red
+    break;
+  case LED_COOLING_STILL_HOT:
+    if (isTipDisconnected()) {
+      r = 0xFF; // yellow: no tip (reads as max temperature)
+      g = 0xC0;
+    } else if (xTaskGetTickCount() % 1000 >= 300) {
+      b = 0xFF; // blue, flashing in time with the cooldown blink on screen
     }
+    break;
+  }
+  static uint32_t lastColor = 0xFFFFFFFF;
+  const uint32_t  color     = (r << 16) | (g << 8) | b;
+  if (color != lastColor) {
+    ws2812b.led_set_color(0, r, g, b);
     ws2812b.led_update();
-    lastState = state;
+    lastColor = color;
   }
 #endif
 }
