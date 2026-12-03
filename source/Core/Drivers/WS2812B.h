@@ -58,8 +58,7 @@ public:
 
   void init(void) { memset(leds_colors, 0, sizeof(leds_colors));
     gpio_set_mode(LED_PIN, GPIO_OUTPUT_MODE);
-    gpio_write(LED_PIN, 1);
-    led_update(); // start dark; the first status colour is set once the tip temperature is valid
+    gpio_write(LED_PIN, 0); // idle low: a line held high reads as a long '1' bit (green) on the first update
 }
 
   void led_set_color(size_t index, uint8_t r, uint8_t g, uint8_t b) {

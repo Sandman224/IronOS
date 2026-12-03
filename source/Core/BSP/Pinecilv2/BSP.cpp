@@ -134,6 +134,8 @@ uint8_t getButtonB() {
 void BSPInit(void) {
 #if defined(WS2812B_ENABLE)
   ws2812b.init();
+  delay_ms(1);          // hold the line low past the WS2812B reset time (>280 us)
+  ws2812b.led_update(); // start dark; the first status colour is set once the tip temperature is valid
 #endif
 }
 
