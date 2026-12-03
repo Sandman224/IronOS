@@ -159,6 +159,8 @@ bool isTipDisconnected() {
 
 void setStatusLED(const enum StatusLED state) {
 #if defined(WS2812B_ENABLE)
+  const TickType_t now = xTaskGetTickCount();
+
   uint8_t r = 0, g = 0, b = 0;
   switch (state) {
   default:
@@ -197,7 +199,6 @@ void setStatusLED(const enum StatusLED state) {
     static uint32_t   settleTemp  = 0;
     static TickType_t settleStart = 0;
     const uint32_t    tipC        = TipThermoModel::getTipInC();
-    const TickType_t  now         = xTaskGetTickCount();
     if ((tipC > settleTemp + 2) || (tipC + 2 < settleTemp)) {
       settleTemp  = tipC;
       settleStart = now;
@@ -211,12 +212,16 @@ void setStatusLED(const enum StatusLED state) {
   r /= 4;
   g /= 4;
   b /= 4;
-  static uint32_t lastColor = 0xFFFFFFFF;
-  const uint32_t  color     = (r << 16) | (g << 8) | b;
-  if (color != lastColor) {
+  // Also resend every 200 ms: a dip on the 5 V rail (e.g. while the input voltage settles at power-up or on a
+  // USB-PD change) can leave the LED showing a random colour, and this puts it right again
+  static uint32_t   lastColor = 0xFFFFFFFF;
+  static TickType_t lastSend  = 0;
+  const uint32_t    color     = (r << 16) | (g << 8) | b;
+  if (color != lastColor || (now - lastSend) > (TICKS_100MS * 2)) {
     ws2812b.led_set_color(0, r, g, b);
     ws2812b.led_update();
     lastColor = color;
+    lastSend  = now;
   }
 #endif
 }
