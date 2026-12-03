@@ -65,8 +65,8 @@ OperatingMode guiHandleDraw(void) {
       if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
         // Not in soldering mode, so set this based on temp
         static bool stillHot = false;
-        stillHot              = tipTemp > (stillHot ? 52U : 55U); // margin so a cooling tip does not flicker between the two
-        StatusLED led         = stillHot ? LED_COOLING_STILL_HOT : LED_STANDBY;
+        stillHot             = tipTemp > (stillHot ? 52U : 55U); // margin so a cooling tip does not flicker between the two
+        StatusLED led        = stillHot ? LED_COOLING_STILL_HOT : LED_STANDBY;
 #if defined(WS2812B_ENABLE)
         if (currentOperatingMode == OperatingMode::Sleeping) {
           led = LED_SLEEPING;
