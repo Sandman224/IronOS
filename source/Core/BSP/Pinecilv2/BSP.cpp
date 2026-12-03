@@ -190,6 +190,23 @@ void setStatusLED(const enum StatusLED state) {
     g                    = level * 0xC0 / 0xFF;
   } break;
   }
+  // After power-up the tip reading swings while the ADC and filters settle; stay dark until it has held
+  // within 2 C for half a second (or 3 s have passed, so a tip heating from cold does not keep it dark)
+  static bool settled = false;
+  if (!settled) {
+    static uint32_t   settleTemp  = 0;
+    static TickType_t settleStart = 0;
+    const uint32_t    tipC        = TipThermoModel::getTipInC();
+    const TickType_t  now         = xTaskGetTickCount();
+    if ((tipC > settleTemp + 2) || (tipC + 2 < settleTemp)) {
+      settleTemp  = tipC;
+      settleStart = now;
+    }
+    settled = ((now - settleStart) > (TICKS_SECOND / 2)) || (now > (TICKS_SECOND * 3));
+    if (!settled) {
+      r = g = b = 0;
+    }
+  }
   // 75% dimmer: full brightness is far too bright through the shell
   r /= 4;
   g /= 4;
