@@ -46,20 +46,27 @@ OperatingMode guiHandleDraw(void) {
   // Read button state
   ButtonState buttons = getButtonState();
   // Enforce screen on if buttons pressed, movement, hot tip etc
+  static bool displayOff = false;
   if (buttons != BUTTON_NONE) {
     OLED::setDisplayState(OLED::DisplayState::ON);
+    displayOff = false;
   } else {
     // Buttons are none; check if we can sleep display
     uint32_t tipTemp = TipThermoModel::getTipInC();
-    if ((tipTemp < 50) && getSettingValue(SettingsOptions::Sensitivity) &&
+    // Once off, stay off until the tip is clearly warmer, so a cooling tip passing 50 C does not flicker the screen and LED
+    if ((tipTemp < (displayOff ? 55U : 50U)) && getSettingValue(SettingsOptions::Sensitivity) &&
         (((xTaskGetTickCount() - lastMovementTime) > MOVEMENT_INACTIVITY_TIME) && ((xTaskGetTickCount() - lastButtonTime) > BUTTON_INACTIVITY_TIME))) {
       OLED::setDisplayState(OLED::DisplayState::OFF);
       setStatusLED(LED_OFF);
+      displayOff = true;
     } else {
       OLED::setDisplayState(OLED::DisplayState::ON);
+      displayOff = false;
       if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
         // Not in soldering mode, so set this based on temp
-        StatusLED led = (tipTemp > 55) ? LED_COOLING_STILL_HOT : LED_STANDBY;
+        static bool stillHot = false;
+        stillHot              = tipTemp > (stillHot ? 52U : 55U); // margin so a cooling tip does not flicker between the two
+        StatusLED led         = stillHot ? LED_COOLING_STILL_HOT : LED_STANDBY;
 #if defined(WS2812B_ENABLE)
         if (currentOperatingMode == OperatingMode::Sleeping) {
           led = LED_SLEEPING;
