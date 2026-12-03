@@ -57,13 +57,15 @@ OperatingMode guiHandleDraw(void) {
       setStatusLED(LED_OFF);
     } else {
       OLED::setDisplayState(OLED::DisplayState::ON);
-    }
-    if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
-      // Not in soldering mode, so set this based on temp
-      if (tipTemp > 55) {
-        setStatusLED(LED_COOLING_STILL_HOT);
-      } else {
-        setStatusLED(LED_STANDBY);
+      if (currentOperatingMode != OperatingMode::Soldering && currentOperatingMode != OperatingMode::SolderingProfile) {
+        // Not in soldering mode, so set this based on temp
+        StatusLED led = (tipTemp > 55) ? LED_COOLING_STILL_HOT : LED_STANDBY;
+#if defined(WS2812B_ENABLE)
+        if (currentOperatingMode == OperatingMode::Sleeping) {
+          led = LED_SLEEPING;
+        }
+#endif
+        setStatusLED(led);
       }
     }
   }

@@ -134,6 +134,7 @@ uint8_t getButtonB() {
 void BSPInit(void) {
 #if defined(WS2812B_ENABLE)
   ws2812b.init();
+  setStatusLED(LED_STANDBY); // replace the driver's full-brightness green with the dimmed one
 #endif
 }
 
@@ -180,7 +181,18 @@ void setStatusLED(const enum StatusLED state) {
       g = 0xC0;
     }
     break;
+  case LED_SLEEPING: {
+    // yellow, fading slowly on and off over 3 s
+    const uint32_t t     = xTaskGetTickCount() % 3000;
+    const uint32_t level = (t < 1500 ? t : 3000 - t) * 0xFF / 1500;
+    r                    = level;
+    g                    = level * 0xC0 / 0xFF;
+  } break;
   }
+  // 75% dimmer: full brightness is far too bright through the shell
+  r /= 4;
+  g /= 4;
+  b /= 4;
   static uint32_t lastColor = 0xFFFFFFFF;
   const uint32_t  color     = (r << 16) | (g << 8) | b;
   if (color != lastColor) {
